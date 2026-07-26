@@ -1,0 +1,164 @@
+---
+title: 'Morphology and Contours'
+description: 'Operations defined by shape rather than by value. The standard toolkit for cleaning up masks and measuring the objects inside them.'
+eyebrow: 'Module 06'
+ordinal: '06'
+order: 7
+summary: 'Structuring elements, the four base operators, skeletons, contour hierarchies, and watershed segmentation.'
+readingTime: 16
+---
+
+import Callout from '../../components/content/Callout.astro';
+import Figure from '../../components/content/Figure.astro';
+import Kernel from '../../components/content/Kernel.astro';
+import SpecTable from '../../components/content/SpecTable.astro';
+import Steps from '../../components/content/Steps.astro';
+import morphology from './images/morphology.png';
+
+Morphology treats an image as a set of foreground pixels and probes it with a
+small shape called a structuring element. The two primitive operations ask simple
+questions. Does the shape fit here, and does it touch here.
+
+## Binary Morphology
+
+<SpecTable
+  columns={['Operation', 'Rule', 'Effect on the mask']}
+  rows={[
+    [
+      'Erosion',
+      'Keep a pixel only if the element fits entirely',
+      'Shrinks objects, removes thin protrusions and specks.',
+    ],
+    [
+      'Dilation',
+      'Keep a pixel if the element touches any foreground',
+      'Grows objects, closes small gaps and pinholes.',
+    ],
+    [
+      'Opening',
+      'Erode, then dilate',
+      'Removes small objects, keeps the size of the large ones.',
+    ],
+    [
+      'Closing',
+      'Dilate, then erode',
+      'Fills small holes, keeps the size of the large ones.',
+    ],
+  ]}
+/>
+
+### Structuring elements
+
+The element defines the neighbourhood and therefore the character of the result. A
+cross preserves horizontal and vertical structure. A disc is isotropic. A long
+horizontal line erases everything except horizontal runs, which is how table rules
+are extracted from a scanned form.
+
+<Kernel
+  values={[
+    [0, 1, 0],
+    [1, 1, 1],
+    [0, 1, 0],
+  ]}
+  caption='A four-connected cross. The value 1 marks a position included in the element.'
+/>
+
+### Opening and closing
+
+Opening and closing are idempotent. Applying either one twice changes nothing the
+second time, which makes them safe to use as normalisation steps. Erosion and
+dilation are not idempotent, and repeating them keeps eating or growing the mask.
+
+<Callout type="tip" title="Order matters more than radius">
+
+For speckle in a thresholded scan, open first to drop the noise and then close to
+repair the strokes. Reversing the order merges the speckle into the strokes before
+it can be removed.
+
+</Callout>
+
+<Figure
+  label='Figure 6.1'
+  caption='A binary shape under erosion, dilation, opening and closing with the same structuring element.'
+  ratio='16 / 5'
+  prompt='Five minimal panels in a row on a transparent background, each showing the same abstract binary blob shape: a rounded form with one thin neck, two small isolated dots nearby, and one small interior hole. Panel one is the original in solid mid-grey. Panel two shows it eroded, visibly thinner with the neck broken and the dots gone. Panel three shows it dilated, thicker with the hole filled. Panel four shows opening, dots removed but outline preserved. Panel five shows closing, hole filled but outline preserved. The differences from the original are outlined in cyan. Flat vector, no text, no gradients, 16:5.'
+  src={morphology}
+  alt="The same binary blob five times: original, eroded, dilated, opened and closed, with each difference outlined"
+/>
+
+## Feature Extraction and Analysis
+
+### Skeletons and distance transforms
+
+The distance transform replaces each foreground pixel with its distance to the
+nearest background pixel. Ridges in that field trace the medial axis of the shape.
+Thinning algorithms find the same structure by peeling boundary pixels while
+preserving connectivity, which is a stricter condition than it sounds.
+
+Skeletons are used for measuring path length, for classifying handwriting strokes,
+and as the seed stage of the watershed described below.
+
+### Contours and hierarchy
+
+Contour extraction walks the boundary of each connected region and returns an
+ordered list of points. Because a region can contain holes and a hole can contain
+another region, the output is a tree rather than a list.
+
+<SpecTable
+  columns={['Measurement', 'Computed from', 'Watch out for']}
+  rows={[
+    [
+      'Area',
+      'The shoelace formula over the contour',
+      'Sign indicates winding direction.',
+    ],
+    [
+      'Perimeter',
+      'Summed segment lengths',
+      'Diagonal steps count as √2, not 1.',
+    ],
+    ['Circularity', '4π · area / perimeter²', 'Sensitive to boundary noise.'],
+    [
+      'Bounding box',
+      'Coordinate extrema',
+      'Axis aligned unless a rotated box is requested.',
+    ],
+  ]}
+/>
+
+### Watershed segmentation
+
+Watershed treats intensity as elevation and floods the surface from a set of
+seeds. Where two floods meet, a boundary is drawn. It is the standard answer to
+separating objects that touch, which no threshold can do on its own.
+
+<Steps
+  steps={[
+    {
+      title: 'Produce a clean binary mask',
+      body: 'Threshold, then open to remove speckle. Everything downstream inherits the errors left here.',
+    },
+    {
+      title: 'Find certain foreground and certain background',
+      body: 'Threshold the distance transform for foreground seeds. Dilate the mask generously for background. The gap between them is the unknown region.',
+    },
+    {
+      title: 'Label the seeds',
+      body: 'Each connected foreground component gets a distinct integer. Unknown pixels are marked as zero.',
+    },
+    {
+      title: 'Flood',
+      body: 'Run the watershed on the gradient magnitude with those labels. Ridge lines fall where the touching objects meet.',
+    },
+  ]}
+/>
+
+<Callout type="danger" title="Over-segmentation">
+
+Running watershed without seeds produces one region per local minimum, which on a
+noisy gradient means hundreds. Seeding is not an optimisation, it is the part that
+makes the algorithm usable.
+
+</Callout>
+
+Module 07 leaves analysis behind and asks how the array becomes a file.

@@ -1,0 +1,219 @@
+---
+import PageNav from '../components/layout/PageNav.astro';
+import Sidebar from '../components/layout/Sidebar.astro';
+import TableOfContents from '../components/layout/TableOfContents.astro';
+import Icon from '../components/ui/Icon.astro';
+import type { Heading } from '../types';
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  eyebrow?: string;
+  title: string;
+  description?: string;
+  readingTime?: number;
+  headings?: Heading[];
+  /** Structured data for this page, appended after the site-wide node. */
+  jsonLd?: Record<string, unknown>[];
+}
+
+const {
+  eyebrow,
+  title,
+  description,
+  readingTime,
+  headings = [],
+  jsonLd = [],
+} = Astro.props;
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  ogType='article'
+  section={eyebrow}
+  jsonLd={jsonLd}
+  showSidebarToggle>
+  <div class='reading-progress' data-reading-progress aria-hidden='true'></div>
+
+  <div class='docs'>
+    <Sidebar />
+
+    <main class='docs__main' id='content'>
+      <article class='docs__article'>
+        <header class='page-head'>
+          {
+            eyebrow && (
+              <div class='page-head__meta'>
+                <span class='eyebrow'>{eyebrow}</span>
+                {readingTime && (
+                  <span class='page-head__time'>
+                    <Icon name='wave' size={13} />
+                    {readingTime} min read
+                  </span>
+                )}
+              </div>
+            )
+          }
+          <h1 class='page-head__title'>{title}</h1>
+          {description && <p class='page-head__lede'>{description}</p>}
+        </header>
+
+        <div class='prose'>
+          <slot />
+        </div>
+
+        <PageNav />
+      </article>
+
+      <TableOfContents headings={headings} />
+    </main>
+  </div>
+</BaseLayout>
+
+<style>
+  .reading-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 100;
+    height: 2px;
+    width: 0;
+    background: linear-gradient(90deg, var(--accent), var(--channel-a));
+    transition: width 80ms linear;
+  }
+
+  .docs {
+    display: grid;
+    grid-template-columns: var(--layout-sidebar) minmax(0, 1fr);
+    gap: var(--space-7);
+    max-width: var(--layout-max);
+    margin-inline: auto;
+    padding-inline: var(--space-5);
+  }
+
+  .docs__main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--layout-toc);
+    gap: var(--space-8);
+    padding: var(--space-7) 0 var(--space-9);
+    min-width: 0;
+  }
+
+  .docs__article {
+    min-width: 0;
+    max-width: var(--layout-prose);
+  }
+
+  .page-head {
+    padding-bottom: var(--space-6);
+    margin-bottom: var(--space-6);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .page-head__meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    margin-bottom: var(--space-3);
+  }
+
+  .page-head__time {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+  }
+
+  .page-head__title {
+    font-size: var(--text-3xl);
+    letter-spacing: var(--tracking-tight);
+  }
+
+  .page-head__lede {
+    margin-top: var(--space-4);
+    max-width: 42rem;
+    font-size: var(--text-lg);
+    line-height: var(--leading-snug);
+    color: var(--text-secondary);
+    text-wrap: pretty;
+  }
+
+  @media (max-width: 1280px) {
+    .docs__main {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 1080px) {
+    .docs {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .docs {
+      padding-inline: var(--space-4);
+    }
+
+    .docs__main {
+      padding-top: var(--space-5);
+    }
+  }
+</style>
+
+<script>
+  function setup() {
+    const bar = document.querySelector<HTMLElement>('[data-reading-progress]');
+    const article = document.querySelector<HTMLElement>('.docs__article');
+    if (!bar || !article) return;
+
+    let ticking = false;
+
+    const update = () => {
+      const start = article.offsetTop;
+      const span = article.offsetHeight - window.innerHeight;
+      const travelled = window.scrollY - start;
+      const ratio = span > 0 ? Math.min(Math.max(travelled / span, 0), 1) : 0;
+      bar.style.width = `${ratio * 100}%`;
+      ticking = false;
+    };
+
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(update);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    update();
+  }
+
+  // Markdown headings already carry generated ids. Attach a link affordance to
+  // each one rather than pulling in a rehype plugin for it.
+  function attachAnchors() {
+    document
+      .querySelectorAll<HTMLElement>('.prose h2[id], .prose h3[id]')
+      .forEach((heading) => {
+        if (heading.querySelector('.heading-anchor')) return;
+        const anchor = document.createElement('a');
+        anchor.className = 'heading-anchor';
+        anchor.href = `#${heading.id}`;
+        anchor.setAttribute(
+          'aria-label',
+          `Link to ${heading.textContent?.trim() ?? 'section'}`,
+        );
+        anchor.innerHTML =
+          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
+        heading.append(anchor);
+      });
+  }
+
+  setup();
+  attachAnchors();
+</script>

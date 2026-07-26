@@ -1,0 +1,132 @@
+---
+import type { Heading } from '../../types';
+
+interface Props {
+  headings: Heading[];
+}
+
+const headings = Astro.props.headings.filter(
+  (heading) => heading.depth === 2 || heading.depth === 3,
+);
+---
+
+{
+  headings.length > 0 && (
+    <aside class='toc' aria-label='On this page'>
+      <div class='toc__inner'>
+        <span class='eyebrow toc__title'>On this page</span>
+        <nav>
+          <ul class='toc__list'>
+            {headings.map((heading) => (
+              <li class='toc__item' data-depth={heading.depth}>
+                <a
+                  class='toc__link'
+                  href={`#${heading.slug}`}
+                  data-toc-link={heading.slug}
+                >
+                  {heading.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+    </aside>
+  )
+}
+
+<style>
+  .toc {
+    width: var(--layout-toc);
+  }
+
+  .toc__inner {
+    position: sticky;
+    top: calc(var(--header-height) + var(--space-6));
+    max-height: calc(100dvh - var(--header-height) - var(--space-8));
+    overflow-y: auto;
+    padding-bottom: var(--space-6);
+  }
+
+  .toc__title {
+    display: block;
+    padding-bottom: var(--space-3);
+  }
+
+  .toc__list {
+    display: grid;
+    gap: 1px;
+    border-left: 1px solid var(--border-subtle);
+  }
+
+  .toc__item[data-depth='3'] .toc__link {
+    padding-left: var(--space-5);
+    font-size: var(--text-xs);
+  }
+
+  .toc__link {
+    display: block;
+    padding: 5px var(--space-3);
+    margin-left: -1px;
+    border-left: 1px solid transparent;
+    color: var(--text-tertiary);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    text-wrap: pretty;
+    transition:
+      color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out);
+  }
+
+  .toc__link:hover {
+    color: var(--text-secondary);
+  }
+
+  .toc__link[data-current='true'] {
+    color: var(--accent);
+    border-left-color: var(--accent);
+  }
+
+  @media (max-width: 1280px) {
+    .toc {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  function setup() {
+    const links = [
+      ...document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'),
+    ];
+    if (!links.length) return;
+
+    const targets = links
+      .map((link) => document.getElementById(link.dataset.tocLink || ''))
+      .filter((el): el is HTMLElement => Boolean(el));
+
+    const visible = new Set<string>();
+
+    const mark = () => {
+      const first = targets.find((target) => visible.has(target.id));
+      links.forEach((link) => {
+        link.dataset.current = String(link.dataset.tocLink === first?.id);
+      });
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) visible.add(entry.target.id);
+          else visible.delete(entry.target.id);
+        });
+        mark();
+      },
+      { rootMargin: '-80px 0px -70% 0px', threshold: 0 },
+    );
+
+    targets.forEach((target) => observer.observe(target));
+  }
+
+  setup();
+</script>

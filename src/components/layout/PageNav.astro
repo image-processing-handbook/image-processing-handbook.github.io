@@ -1,0 +1,102 @@
+---
+import { getPager } from '../../lib/navigation';
+import Icon from '../ui/Icon.astro';
+
+const { prev, next } = await getPager(Astro.url.pathname);
+---
+
+{
+  (prev || next) && (
+    <nav class='pager' aria-label='Handbook pager'>
+      {prev ? (
+        <a class='pager__link pager__link--prev' href={prev.href}>
+          <span class='pager__meta'>
+            <Icon name='arrow-left' size={13} />
+            Previous
+          </span>
+          <span class='pager__label'>{prev.label}</span>
+        </a>
+      ) : (
+        <span />
+      )}
+
+      {next && (
+        <a class='pager__link pager__link--next' href={next.href}>
+          <span class='pager__meta'>
+            Next
+            <Icon name='arrow-right' size={13} />
+          </span>
+          <span class='pager__label'>{next.label}</span>
+        </a>
+      )}
+    </nav>
+  )
+}
+
+<style>
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-4);
+    margin-top: var(--space-8);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .pager__link {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    transition:
+      border-color var(--duration-fast) var(--ease-out),
+      background-color var(--duration-fast) var(--ease-out);
+  }
+
+  .pager__link:hover {
+    border-color: var(--border-strong);
+    background-color: var(--surface);
+  }
+
+  .pager__link--next {
+    text-align: right;
+  }
+
+  .pager__meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+  }
+
+  .pager__link--next .pager__meta {
+    justify-content: flex-end;
+  }
+
+  .pager__label {
+    font-size: var(--text-base);
+    font-weight: 520;
+    color: var(--text);
+    letter-spacing: var(--tracking-snug);
+    text-wrap: balance;
+  }
+
+  @media (max-width: 640px) {
+    .pager {
+      grid-template-columns: 1fr;
+    }
+
+    .pager__link--next {
+      text-align: left;
+    }
+
+    .pager__link--next .pager__meta {
+      justify-content: flex-start;
+    }
+  }
+</style>

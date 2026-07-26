@@ -1,0 +1,102 @@
+---
+title: 'Notation and Conventions'
+description:
+  'The symbols, coordinate order, and value ranges assumed by every module. Two pages of agreement
+  that prevent a great deal of confusion later.'
+eyebrow: 'Getting Started'
+ordinal: '00'
+order: 1
+summary: 'Symbols, coordinate order, and pixel indexing rules.'
+readingTime: 4
+---
+
+import Callout from '../../components/content/Callout.astro';
+import Figure from '../../components/content/Figure.astro';
+import Formula from '../../components/content/Formula.astro';
+import SpecTable from '../../components/content/SpecTable.astro';
+import coordinateOrder from './images/coordinate-order.png';
+
+Image processing literature is inconsistent about almost everything: row-major against column-major,
+origin at the top left or the bottom left, intensities in bytes or in the unit interval. This page
+states the choices made here.
+
+## Symbols
+
+<SpecTable
+	columns={['Symbol', 'Meaning', 'Notes']}
+	rows={[
+		['I', 'Input image', 'A function from integer coordinates to intensity.'],
+		['J', 'Output image', 'Same domain unless a geometric transform is applied.'],
+		['W, H', 'Width and height in pixels', 'Always integers.'],
+		['C', 'Channel count', '1 for grey, 3 for RGB, 4 for RGBA.'],
+		['k', 'Kernel', 'A small matrix, usually square and odd-sized.'],
+		['r', 'Kernel radius', 'Half the side length, rounded down.'],
+		['σ', 'Standard deviation', 'Used for Gaussian and bilateral parameters.'],
+		['F', 'Fourier transform of I', 'Complex valued, see Module 05.'],
+	]}
+/>
+
+## Coordinates and indexing
+
+The origin is the top left pixel. The first axis is `x`, running left to right. The second is `y`,
+running top to bottom. This matches the layout of every browser canvas and most decoders, and it
+disagrees with the convention used in much of the signal processing literature.
+
+<Formula
+	expression='index = (y · W + x) · C + channel'
+	note='Converting a pixel coordinate into an offset in a flat interleaved buffer. Module 01 covers strides, where the row length is not simply W · C.'
+	label='(0.1)'
+/>
+
+<Callout type="danger" title="Row order against matrix order">
+
+A kernel written as a matrix has its first index as the row. A pixel written as a coordinate has its
+first index as the column. The two orders are transposed relative to each other, which is the single
+most common source of mirrored filter results.
+
+</Callout>
+
+<Figure
+	label='Figure 0.2'
+	caption='Coordinate origin, axis direction, and the flat buffer layout used throughout.'
+	prompt='Minimal technical diagram on a transparent background. Left side: a 6 by 4 grid of squares with the top-left cell highlighted in cyan, an x-axis arrow pointing right along the top edge and a y-axis arrow pointing down along the left edge, both thin 1.5px strokes. Right side: a single horizontal strip of 24 small squares representing the same grid flattened into one dimension, with a bracket marking the first row of 6. A thin curved connector links the highlighted cell to the first square of the strip. Monochrome grey with one cyan accent, no text, flat vector, generous negative space, 16:9.'
+	src={coordinateOrder}
+ alt="A six by four pixel grid with the top-left cell highlighted and x and y axes marked, linked to the same grid flattened into one row"
+/>
+
+## Value ranges
+
+Intensities are written in the unit interval when the mathematics is being discussed, and in the
+storage range when code is being discussed. The two are related by a scale factor and a rounding
+rule, and the rounding rule is where precision is lost.
+
+<SpecTable
+	columns={['Depth', 'Storage range', 'Unit interval', 'Typical use']}
+	rows={[
+		['8-bit', '0 to 255', 'value / 255', 'Display, most web formats.'],
+		['10-bit', '0 to 1023', 'value / 1023', 'HDR video, some camera pipelines.'],
+		['16-bit', '0 to 65535', 'value / 65535', 'Scanning, medical, intermediate buffers.'],
+		['Float32', 'Unbounded', 'Direct', 'Linear light, shader work, accumulation.'],
+	]}
+	caption='Conversions between rows are lossy in one direction only. Widening is safe, narrowing is not.'
+/>
+
+## Code conventions
+
+Samples are plain JavaScript with typed arrays. They favour clarity over speed, and they do not
+guard against every degenerate input. Where a sample would be misleading if used directly, a note
+says so.
+
+```js
+// Naive per-pixel loop over an interleaved RGBA buffer.
+function forEachPixel(data, width, height, fn) {
+	for (let y = 0; y < height; y++) {
+		for (let x = 0; x < width; x++) {
+			const i = (y * width + x) * 4;
+			fn(i, x, y);
+		}
+	}
+}
+```
+
+That is the whole agreement. Module 01 begins with the sensor.

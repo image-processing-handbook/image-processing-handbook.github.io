@@ -1,0 +1,143 @@
+---
+title: "Neural Methods"
+description: "The operations that are learned rather than written. What they do well, what they invent, and where a hand-written kernel is still the better answer."
+eyebrow: "Module 09"
+ordinal: "09"
+order: 10
+summary: "Where learned models replace hand-written kernels: upscaling, segmentation, and inpainting."
+readingTime: 17
+---
+
+import Callout from '../../components/content/Callout.astro';
+import CardGrid from '../../components/content/CardGrid.astro';
+import Compare from '../../components/content/Compare.astro';
+import Figure from '../../components/content/Figure.astro';
+import SpecTable from '../../components/content/SpecTable.astro';
+import unet from './images/unet.png';
+
+A convolutional network is a stack of the same operation from Module 03, with the
+kernel weights found by optimisation instead of by design. That continuity
+matters. Neural methods did not replace the classical toolkit, they extended the
+part of it that was already dominant.
+
+## Classical Filters against Deep Learning
+
+The dividing line is whether the task has a correct answer that can be written
+down. Rotating an image by twelve degrees has one. Deciding which pixels belong to
+a cat does not.
+
+<SpecTable
+  columns={['Property', 'Classical operator', 'Learned model']}
+  rows={[
+    ['Determinism', 'Identical output every run', 'Identical only with fixed weights and seed.'],
+    ['Explainability', 'The kernel is the explanation', 'Behaviour inferred from evaluation.'],
+    ['Cost', 'Microseconds to milliseconds', 'Milliseconds to seconds, often on a GPU.'],
+    ['Failure mode', 'Predictable artefacts', 'Plausible but incorrect content.'],
+    ['Best at', 'Well-specified transforms', 'Tasks defined by examples.'],
+  ]}
+/>
+
+<Callout type="danger" title="Invented detail is not recovered detail">
+
+A super-resolution model does not retrieve information that the sensor never
+captured. It produces content consistent with its training data. That is
+acceptable for a wallpaper and unacceptable for a licence plate in evidence.
+
+</Callout>
+
+## Super-Resolution
+
+Classical upscaling interpolates between known samples and is therefore limited to
+what a smooth function can express. Learned upscalers hallucinate texture that
+matches the statistics of real images at the target scale, which is why they look
+sharp where bicubic looks soft.
+
+<CardGrid
+  columns={2}
+  items={[
+    {
+      tag: 'GAN based',
+      title: 'ESRGAN and successors',
+      body: 'An adversarial loss pushes output toward realistic texture. Very sharp results, occasional invented detail that was never in the source.',
+    },
+    {
+      tag: 'Transformer based',
+      title: 'SwinIR and relatives',
+      body: 'Attention over shifted windows captures longer-range structure. More faithful than GAN approaches, and heavier to run.',
+    },
+    {
+      tag: 'Diffusion based',
+      title: 'Latent upscalers',
+      body: 'Highest perceptual quality on difficult inputs, at the cost of many sampling steps and weak guarantees of fidelity.',
+    },
+    {
+      tag: 'Classical',
+      title: 'Lanczos and friends',
+      body: 'Still the right answer when the output must be an interpolation of the input and nothing else. Instant, and honest about what it does not know.',
+    },
+  ]}
+/>
+
+<Compare
+  beforeLabel="Lanczos 4x"
+  afterLabel="Learned 4x"
+  caption="The same low resolution source upscaled four times by interpolation and by a learned model."
+  prompt="Two versions of the same upscaled image for a before and after slider. Subject: a close crop of a weathered wooden shutter with peeling paint and a small ceramic tile, originally low resolution. Version A: interpolated upscale, soft edges, smeared paint texture, no fine grain. Version B: identical framing from a learned upscale, crisp paint flake edges, invented but plausible wood grain, slightly waxy surface texture. Photographic, identical composition and colour between the two, no text, 16:9."
+/>
+
+## Segmentation and Background Removal
+
+Segmentation assigns a class or an instance to every pixel. U-Net established the
+encoder and decoder shape with skip connections that carry spatial detail past the
+bottleneck, and most architectures since are variations on it.
+
+Promptable models such as Segment Anything changed the interface rather than the
+output. A click, a box, or a coarse mask becomes the query, and the model returns
+a boundary. For background removal that turns a per-image training problem into a
+per-image interaction.
+
+<Figure
+  label="Figure 9.1"
+  caption="The encoder and decoder structure, with skip connections carrying detail across the bottleneck."
+  ratio="16 / 8"
+      prompt="Minimal symmetric network diagram on a transparent background shaped like a U. Left descending arm: four rectangles decreasing in height, connected by downward arrows. Bottom: one small rectangle. Right ascending arm: four rectangles increasing in height, connected by upward arrows. Four horizontal dashed cyan arrows connect each left rectangle to its counterpart on the right. All shapes drawn as thin 1.5px grey outlines with no fill, no text, flat vector, generous negative space, 16:8."
+  src={unet}
+  alt="A U-shaped network diagram with four descending blocks, a bottleneck, four ascending blocks, and dashed skip connections across the middle"
+/>
+
+<Callout type="tip" title="Refine the alpha edge classically">
+
+Model output is usually a soft mask at reduced resolution. Upsampling it and
+applying a guided filter against the original image recovers a clean hair and fur
+boundary that no amount of extra model capacity will give you as cheaply.
+
+</Callout>
+
+## Inpainting
+
+Inpainting fills a masked region with content consistent with its surroundings.
+Classical methods propagate structure inward from the boundary and work well on
+small scratches and dust. They fail as soon as the hole is large enough to require
+an object rather than a texture.
+
+Diffusion based inpainting generates the region conditioned on the rest of the
+image, which handles object removal convincingly. The mask edge is where quality
+is decided: feather it, and dilate slightly beyond the object to include its
+shadow and reflection.
+
+## Deployment notes
+
+<SpecTable
+  columns={['Runtime', 'Where it runs', 'Trade-off']}
+  rows={[
+    ['ONNX Runtime Web', 'Browser, Wasm or WebGL backend', 'Wide model support, large bundle.'],
+    ['TensorFlow.js', 'Browser, WebGL or WebGPU', 'Mature tooling, uneven operator coverage.'],
+    ['Transformers.js', 'Browser, Wasm and WebGPU', 'Simple API for common vision models.'],
+    ['Server inference', 'Remote GPU', 'No client cost, but latency and privacy questions.'],
+  ]}
+/>
+
+Whichever runtime is chosen, the pre and post processing stages remain classical
+image processing. Resizing to the model input size, normalising channels,
+converting colour spaces, and cleaning the output mask are all operations from the
+earlier modules. The network is one stage in a pipeline, not a replacement for it.

@@ -1,0 +1,93 @@
+---
+interface Step {
+  title: string;
+  body: string;
+}
+
+interface Props {
+  steps: Step[];
+}
+
+const { steps } = Astro.props;
+---
+
+<ol class='steps'>
+  {
+    steps.map((step, index) => (
+      <li class='steps__item'>
+        <span class='steps__marker'>{String(index + 1).padStart(2, '0')}</span>
+        <div class='steps__content'>
+          <p class='steps__title'>{step.title}</p>
+          <p class='steps__body'>{step.body}</p>
+        </div>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .steps {
+    display: grid;
+    gap: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .steps__item {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    gap: var(--space-4);
+    padding-bottom: var(--space-5);
+  }
+
+  .steps__item::before {
+    content: '';
+    position: absolute;
+    left: 1rem;
+    top: 1.9rem;
+    bottom: 0;
+    width: 1px;
+    background-color: var(--border);
+  }
+
+  .steps__item:last-child {
+    padding-bottom: 0;
+  }
+
+  .steps__item:last-child::before {
+    display: none;
+  }
+
+  .steps__marker {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-full);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-tertiary);
+  }
+
+  .steps__content {
+    padding-top: 3px;
+  }
+
+  .steps__title {
+    font-size: var(--text-base);
+    font-weight: 560;
+    color: var(--text);
+    letter-spacing: var(--tracking-snug);
+  }
+
+  .steps__body {
+    margin-top: var(--space-1);
+    font-size: var(--text-base);
+    color: var(--text-secondary);
+    text-wrap: pretty;
+  }
+</style>

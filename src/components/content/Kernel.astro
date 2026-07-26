@@ -1,0 +1,107 @@
+---
+interface Props {
+  values: (number | string)[][];
+  scale?: string;
+  caption?: string;
+  markCentre?: boolean;
+}
+
+const { values, scale, caption, markCentre = true } = Astro.props;
+
+const rows = values.length;
+const cols = values[0]?.length ?? 0;
+const centre = { row: (rows - 1) / 2, col: (cols - 1) / 2 };
+---
+
+<div class='kernel'>
+  <div class='kernel__row'>
+    {scale && <span class='kernel__scale'>{scale}</span>}
+
+    <div class='kernel__matrix' style={`--cols: ${cols};`}>
+      {
+        values.map((row, r) =>
+          row.map((value, c) => (
+            <span
+              class='kernel__cell'
+              data-centre={markCentre && r === centre.row && c === centre.col}
+              data-sign={
+                typeof value === 'number'
+                  ? value < 0
+                    ? 'neg'
+                    : value > 0
+                      ? 'pos'
+                      : 'zero'
+                  : 'pos'
+              }
+            >
+              {value}
+            </span>
+          )),
+        )
+      }
+    </div>
+  </div>
+
+  {caption && <p class='kernel__caption'>{caption}</p>}
+</div>
+
+<style>
+  .kernel {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+  }
+
+  .kernel__row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .kernel__scale {
+    font-family: var(--font-mono);
+    font-size: var(--text-base);
+    color: var(--text-secondary);
+  }
+
+  .kernel__matrix {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(2.5rem, auto));
+    gap: 1px;
+    padding: 1px;
+    background-color: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+
+  .kernel__cell {
+    display: grid;
+    place-items: center;
+    min-height: 2.5rem;
+    padding: 0 var(--space-3);
+    background-color: var(--bg-elevated);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+
+  .kernel__cell[data-sign='neg'] {
+    color: var(--channel-r);
+  }
+
+  .kernel__cell[data-sign='zero'] {
+    color: var(--text-tertiary);
+  }
+
+  .kernel__cell[data-centre='true'] {
+    background-color: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px var(--accent-line);
+  }
+
+  .kernel__caption {
+    font-size: var(--text-sm);
+    color: var(--text-tertiary);
+  }
+</style>

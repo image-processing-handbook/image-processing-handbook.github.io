@@ -1,0 +1,138 @@
+---
+import '../styles/global.css';
+
+import Footer from '../components/layout/Footer.astro';
+import Header from '../components/layout/Header.astro';
+import { site } from '../config/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  showSidebarToggle?: boolean;
+  bodyClass?: string;
+  /** Long-form pages are articles, everything else is a plain page. */
+  ogType?: 'website' | 'article';
+  /** Module name, emitted as article:section. */
+  section?: string;
+  /** Keeps a page out of the index, for example the 404. */
+  noindex?: boolean;
+  /** Extra structured data appended after the site-wide WebSite node. */
+  jsonLd?: Record<string, unknown>[];
+}
+
+const {
+  title,
+  description = site.description,
+  showSidebarToggle = false,
+  bodyClass,
+  ogType = 'website',
+  section,
+  noindex = false,
+  jsonLd = [],
+} = Astro.props;
+
+const pageTitle =
+  title ? `${title} · ${site.title}` : `${site.title} · ${site.tagline}`;
+const origin = Astro.site?.origin ?? site.url;
+
+// GitHub Pages serves directory URLs and redirects the slashless form, so the
+// canonical has to carry the trailing slash or every canonical points at a
+// redirect.
+const path = Astro.url.pathname.endsWith('/')
+  ? Astro.url.pathname
+  : `${Astro.url.pathname}/`;
+const canonical = new URL(path, origin).href;
+const ogImage = new URL(site.ogImage, origin).href;
+
+const website = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': `${origin}/#website`,
+  url: `${origin}/`,
+  name: site.title,
+  description: site.description,
+  inLanguage: site.lang,
+};
+---
+
+<!doctype html>
+<html lang={site.lang} data-theme='dark'>
+  <head>
+    <meta charset='utf-8' />
+    <meta name='viewport' content='width=device-width, initial-scale=1' />
+    <meta name='generator' content={Astro.generator} />
+
+    <title>{pageTitle}</title>
+    <meta name='description' content={description} />
+    <link rel='canonical' href={canonical} />
+    <meta
+      name='robots'
+      content={
+        noindex ?
+          'noindex, follow'
+        : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+      }
+    />
+
+    <!-- Icons -->
+    <link rel='icon' href='/favicon.ico' sizes='48x48' />
+    <link rel='icon' href='/favicon.svg' type='image/svg+xml' sizes='any' />
+    <link rel='apple-touch-icon' href='/apple-touch-icon.png' sizes='180x180' />
+    <link rel='manifest' href='/site.webmanifest' />
+    <meta name='theme-color' content='#ffffff' media='(prefers-color-scheme: light)' />
+    <meta name='theme-color' content='#0a0a0c' media='(prefers-color-scheme: dark)' />
+
+    <!-- Open Graph -->
+    <meta property='og:type' content={ogType} />
+    <meta property='og:site_name' content={site.title} />
+    <meta property='og:locale' content={site.locale} />
+    <meta property='og:title' content={pageTitle} />
+    <meta property='og:description' content={description} />
+    <meta property='og:url' content={canonical} />
+    <meta property='og:image' content={ogImage} />
+    <meta property='og:image:type' content='image/png' />
+    <meta property='og:image:width' content='1200' />
+    <meta property='og:image:height' content='630' />
+    <meta property='og:image:alt' content={site.ogImageAlt} />
+    {section && <meta property='article:section' content={section} />}
+
+    <!-- Twitter -->
+    <meta name='twitter:card' content='summary_large_image' />
+    <meta name='twitter:title' content={pageTitle} />
+    <meta name='twitter:description' content={description} />
+    <meta name='twitter:image' content={ogImage} />
+    <meta name='twitter:image:alt' content={site.ogImageAlt} />
+
+    <script
+      type='application/ld+json'
+      is:inline
+      set:html={JSON.stringify([website, ...jsonLd])}
+    />
+
+    <script is:inline>
+      // Resolve the theme before first paint so there is no flash of the
+      // wrong palette. Stored preference wins over the system setting.
+      (function () {
+        try {
+          var stored = localStorage.getItem('handbook-theme');
+          var prefersLight =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: light)').matches;
+          document.documentElement.dataset.theme =
+            stored === 'light' || stored === 'dark' ? stored
+            : prefersLight ? 'light'
+            : 'dark';
+        } catch (e) {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      })();
+    </script>
+  </head>
+
+  <body class={bodyClass}>
+    <a class='skip-link' href='#content'>Skip to content</a>
+    <Header showSidebarToggle={showSidebarToggle} />
+    <slot />
+    <Footer />
+  </body>
+</html>

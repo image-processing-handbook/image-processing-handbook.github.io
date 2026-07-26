@@ -1,0 +1,391 @@
+---
+import { getNavigation } from '../../lib/navigation';
+import Icon from './Icon.astro';
+
+const { searchIndex: index } = await getNavigation();
+---
+
+<button class='search-trigger' type='button' data-search-open>
+  <Icon name='search' size={14} />
+  <span class='search-trigger__label'>Search</span>
+  <kbd class='search-trigger__kbd'>/</kbd>
+</button>
+
+<dialog
+  class='search-dialog'
+  data-search-dialog
+  aria-label='Search the handbook'
+>
+  <div class='search-dialog__form'>
+    <Icon name='search' size={16} />
+    <input
+      class='search-dialog__input'
+      type='search'
+      placeholder='Search modules and sections'
+      autocomplete='off'
+      spellcheck='false'
+      data-search-input
+    />
+    <button class='search-dialog__close' type='button' data-search-close
+      >Esc</button
+    >
+  </div>
+  <ul class='search-dialog__results' data-search-results></ul>
+  <p class='search-dialog__empty' data-search-empty hidden>
+    No section matches that query.
+  </p>
+</dialog>
+
+<script
+  is:inline
+  type='application/json'
+  data-search-index
+  set:html={JSON.stringify(index)}
+/>
+
+<style>
+  .search-trigger {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 34px;
+    padding: 0 var(--space-2) 0 var(--space-3);
+    color: var(--text-tertiary);
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
+    transition:
+      border-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out);
+  }
+
+  .search-trigger:hover {
+    color: var(--text-secondary);
+    border-color: var(--border-strong);
+  }
+
+  .search-trigger__label {
+    min-width: 6.5rem;
+    text-align: left;
+  }
+
+  .search-trigger__kbd {
+    padding: 1px 6px;
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    color: var(--text-tertiary);
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+  }
+
+  /* Anchored under the header trigger rather than centred on the viewport. */
+  .search-dialog {
+    position: fixed;
+    inset: auto var(--space-5) auto auto;
+    top: calc(var(--header-height) + var(--space-2));
+    width: min(440px, calc(100vw - 2rem));
+    max-height: min(66vh, 520px);
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    display: none;
+    flex-direction: column;
+    color: var(--text);
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .search-dialog[open] {
+    display: flex;
+    animation: search-in var(--duration-fast) var(--ease-out);
+  }
+
+  @keyframes search-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+
+  .search-dialog::backdrop {
+    background-color: rgb(0 0 0 / 0.32);
+  }
+
+  @media (max-width: 640px) {
+    .search-dialog {
+      inset: auto var(--space-4) auto var(--space-4);
+      top: calc(var(--header-height) + var(--space-2));
+      width: auto;
+    }
+  }
+
+  .search-dialog__form {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    color: var(--text-tertiary);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .search-dialog__input {
+    flex: 1;
+    min-width: 0;
+    color: var(--text);
+    background: none;
+    border: 0;
+    outline: none;
+    font-size: var(--text-md);
+  }
+
+  .search-dialog__input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .search-dialog__close {
+    flex-shrink: 0;
+    padding: 1px 6px;
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    color: var(--text-tertiary);
+    background-color: var(--bg-sunken);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    transition:
+      color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out);
+  }
+
+  .search-dialog__close:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+
+  .search-dialog__results {
+    overflow-y: auto;
+    padding: var(--space-2);
+  }
+
+  .search-dialog__results:empty {
+    display: none;
+  }
+
+  .search-dialog__empty {
+    padding: var(--space-6) var(--space-4);
+    text-align: center;
+    color: var(--text-tertiary);
+    font-size: var(--text-sm);
+  }
+
+  .search-dialog__empty[hidden] {
+    display: none;
+  }
+</style>
+
+<style is:global>
+  .search-result a {
+    display: grid;
+    gap: 2px;
+    padding: var(--space-3);
+    border-radius: var(--radius-sm);
+    transition: background-color var(--duration-fast) var(--ease-out);
+  }
+
+  .search-result a:hover,
+  .search-result[data-active='true'] a {
+    background-color: var(--surface-hover);
+  }
+
+  .search-result__section {
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+  }
+
+  .search-result__title {
+    font-size: var(--text-base);
+    color: var(--text);
+  }
+
+  .search-result__summary {
+    font-size: var(--text-sm);
+    color: var(--text-tertiary);
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+</style>
+
+<script>
+  interface Entry {
+    title: string;
+    href: string;
+    section: string;
+    summary: string;
+  }
+
+  function setup() {
+    const dialog = document.querySelector<HTMLDialogElement>(
+      '[data-search-dialog]',
+    );
+    const input = document.querySelector<HTMLInputElement>(
+      '[data-search-input]',
+    );
+    const results = document.querySelector<HTMLUListElement>(
+      '[data-search-results]',
+    );
+    const empty = document.querySelector<HTMLParagraphElement>(
+      '[data-search-empty]',
+    );
+    const source = document.querySelector<HTMLScriptElement>(
+      '[data-search-index]',
+    );
+    if (!dialog || !input || !results || !empty || !source) return;
+
+    const entries: Entry[] = JSON.parse(source.textContent || '[]');
+    let active = 0;
+
+    // These are arrow constants rather than function declarations on purpose.
+    // A hoisted declaration can run before the null guard above, so TypeScript
+    // discards the narrowing inside it and every element reads as possibly null.
+    const score = (entry: Entry, query: string) => {
+      const haystack =
+        `${entry.title} ${entry.section} ${entry.summary}`.toLowerCase();
+      const title = entry.title.toLowerCase();
+      if (title.startsWith(query)) return 3;
+      if (title.includes(query)) return 2;
+      if (haystack.includes(query)) return 1;
+      return 0;
+    };
+
+    const render = (query: string) => {
+      const trimmed = query.trim().toLowerCase();
+      const matches = (
+        trimmed
+          ? entries
+              .map((entry) => ({ entry, rank: score(entry, trimmed) }))
+              .filter((row) => row.rank > 0)
+              .sort((a, b) => b.rank - a.rank)
+              .map((row) => row.entry)
+          : entries
+      ).slice(0, 8);
+
+      active = 0;
+      empty.hidden = matches.length > 0;
+      results.innerHTML = matches
+        .map(
+          (entry, i) => `
+            <li class="search-result" data-active="${i === 0}">
+              <a href="${entry.href}">
+                <span class="search-result__section">${entry.section}</span>
+                <span class="search-result__title">${entry.title}</span>
+                ${entry.summary ? `<span class="search-result__summary">${entry.summary}</span>` : ''}
+              </a>
+            </li>`,
+        )
+        .join('');
+    };
+
+    const move = (delta: number) => {
+      const items = [
+        ...results.querySelectorAll<HTMLLIElement>('.search-result'),
+      ];
+      if (!items.length) return;
+      active = (active + delta + items.length) % items.length;
+      items.forEach((item, i) => (item.dataset.active = String(i === active)));
+      items[active]?.scrollIntoView({ block: 'nearest' });
+    };
+
+    const open = () => {
+      if (dialog.open) return;
+      input.value = '';
+      render('');
+      dialog.showModal();
+      input.focus();
+    };
+
+    const close = () => {
+      if (!dialog.open) return;
+      dialog.close();
+    };
+
+    document.querySelectorAll('[data-search-open]').forEach((button) => {
+      button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        open();
+      });
+    });
+
+    input.addEventListener('input', () => render(input.value));
+
+    // A dialog fills the whole viewport as far as pointer events are concerned,
+    // so a click counts as a backdrop click when it lands outside the panel box.
+    dialog.addEventListener('pointerdown', (event) => {
+      const box = dialog.getBoundingClientRect();
+      const outside =
+        event.clientX < box.left ||
+        event.clientX > box.right ||
+        event.clientY < box.top ||
+        event.clientY > box.bottom;
+      if (outside) close();
+    });
+
+    document.querySelectorAll('[data-search-close]').forEach((button) => {
+      button.addEventListener('click', close);
+    });
+
+    // Navigating to the same page does not unload the document, so close
+    // explicitly whenever a result is chosen.
+    results.addEventListener('click', () => close());
+
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      close();
+    });
+
+    dialog.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
+      } else if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        move(1);
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        move(-1);
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
+        const link = results.querySelector<HTMLAnchorElement>(
+          '[data-active="true"] a',
+        );
+        if (link) {
+          close();
+          window.location.href = link.href;
+        }
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      const target = event.target as HTMLElement | null;
+      const typing =
+        target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA';
+      if (event.key === '/' && !typing && !dialog.open) {
+        event.preventDefault();
+        open();
+      }
+      if (event.key === 'k' && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        dialog.open ? close() : open();
+      }
+    });
+  }
+
+  setup();
+</script>

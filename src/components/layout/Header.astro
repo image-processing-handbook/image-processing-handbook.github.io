@@ -1,0 +1,171 @@
+---
+import { site } from '../../config/site';
+import Icon from '../ui/Icon.astro';
+import Search from '../ui/Search.astro';
+import ThemeToggle from '../ui/ThemeToggle.astro';
+
+interface Props {
+  showSidebarToggle?: boolean;
+}
+
+const { showSidebarToggle = false } = Astro.props;
+---
+
+<header class='header'>
+  <div class='header__inner'>
+    <div class='header__lead'>
+      {
+        showSidebarToggle && (
+          <button
+            class='header__icon-button header__icon-button--mobile'
+            type='button'
+            data-sidebar-toggle
+            aria-label='Open navigation'
+          >
+            <Icon name='menu' size={17} />
+          </button>
+        )
+      }
+
+      <a class='brand' href='/'>
+        <span class='brand__mark' aria-hidden='true'>
+          <span class='brand__pixel'></span>
+          <span class='brand__pixel'></span>
+          <span class='brand__pixel'></span>
+          <span class='brand__pixel'></span>
+        </span>
+        <span class='brand__title'>{site.title}</span>
+      </a>
+    </div>
+
+    <div class='header__trail'>
+      <Search />
+      <a
+        class='header__icon-button'
+        href={site.repo}
+        rel='noreferrer noopener'
+        target='_blank'
+        aria-label='Source repository'
+      >
+        <Icon name='github' size={16} />
+      </a>
+      <ThemeToggle />
+    </div>
+  </div>
+</header>
+
+<style>
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    height: var(--header-height);
+    background-color: color-mix(in srgb, var(--bg) 86%, transparent);
+    backdrop-filter: saturate(1.4) blur(12px);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .header__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    height: 100%;
+    max-width: var(--layout-max);
+    margin-inline: auto;
+    padding-inline: var(--space-5);
+  }
+
+  .header__lead,
+  .header__trail {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .header__trail {
+    gap: var(--space-2);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding-block: var(--space-2);
+  }
+
+  .brand__mark {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2px;
+    width: 22px;
+    height: 22px;
+  }
+
+  .brand__pixel {
+    border-radius: 2px;
+    background-color: var(--text-tertiary);
+    transition: background-color var(--duration-base) var(--ease-out);
+  }
+
+  .brand:hover .brand__pixel:nth-child(1) {
+    background-color: var(--channel-r);
+  }
+  .brand:hover .brand__pixel:nth-child(2) {
+    background-color: var(--channel-g);
+  }
+  .brand:hover .brand__pixel:nth-child(3) {
+    background-color: var(--channel-b);
+  }
+  .brand:hover .brand__pixel:nth-child(4) {
+    background-color: var(--accent);
+  }
+
+  .brand__title {
+    font-size: var(--text-base);
+    font-weight: 560;
+    line-height: 1.2;
+    letter-spacing: var(--tracking-snug);
+    color: var(--text);
+  }
+
+  .header__icon-button {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    color: var(--text-secondary);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    transition:
+      color var(--duration-fast) var(--ease-out),
+      background-color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out);
+  }
+
+  .header__icon-button:hover {
+    color: var(--text);
+    background-color: var(--surface-hover);
+    border-color: var(--border);
+  }
+
+  .header__icon-button--mobile {
+    display: none;
+  }
+
+  @media (max-width: 1080px) {
+    .header__icon-button--mobile {
+      display: grid;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .header__inner {
+      padding-inline: var(--space-4);
+    }
+
+    .brand__title {
+      font-size: var(--text-sm);
+    }
+  }
+</style>

@@ -1,0 +1,262 @@
+---
+import { getNavigation, samePath } from '../../lib/navigation';
+import Icon from '../ui/Icon.astro';
+
+const { groups } = await getNavigation();
+const current = Astro.url.pathname;
+
+function isActive(href: string | undefined) {
+  return href ? samePath(href, current) : false;
+}
+---
+
+<div class='sidebar-scrim' data-sidebar-scrim hidden></div>
+
+<aside class='sidebar' data-sidebar aria-label='Handbook contents'>
+  <div class='sidebar__head'>
+    <span class='eyebrow'>Contents</span>
+    <button
+      class='sidebar__close'
+      type='button'
+      data-sidebar-close
+      aria-label='Close navigation'
+    >
+      <Icon name='close' size={16} />
+    </button>
+  </div>
+
+  <nav class='sidebar__nav'>
+    {
+      groups.map((group) => (
+        <section class='nav-group'>
+          {group.href ? (
+            <a
+              class='nav-group__head'
+              href={group.href}
+              aria-current={isActive(group.href) ? 'page' : undefined}
+            >
+              <span class='nav-group__ordinal'>{group.ordinal}</span>
+              <span class='nav-group__label'>{group.label}</span>
+            </a>
+          ) : (
+            <p class='nav-group__head nav-group__head--static'>
+              <span class='nav-group__ordinal'>{group.ordinal}</span>
+              <span class='nav-group__label'>{group.label}</span>
+            </p>
+          )}
+
+          <ul class='nav-group__list'>
+            {group.items
+              .filter((item) => item.href !== group.href)
+              .map((item) => (
+                <li>
+                  <a
+                    class='nav-link'
+                    href={item.href}
+                    aria-current={isActive(item.href) ? 'page' : undefined}
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))
+    }
+  </nav>
+</aside>
+
+<style>
+  .sidebar {
+    position: sticky;
+    top: var(--header-height);
+    align-self: start;
+    width: var(--layout-sidebar);
+    height: calc(100dvh - var(--header-height));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-6) var(--space-4) var(--space-8) 0;
+    border-right: 1px solid var(--border-subtle);
+  }
+
+  .sidebar__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--space-3) var(--space-4);
+  }
+
+  .sidebar__close {
+    display: none;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    color: var(--text-secondary);
+    border-radius: var(--radius-sm);
+  }
+
+  .sidebar__nav {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .nav-group__head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: var(--text-sm);
+    font-weight: 540;
+    letter-spacing: var(--tracking-snug);
+    transition: background-color var(--duration-fast) var(--ease-out);
+  }
+
+  .nav-group__head:hover {
+    background-color: var(--surface-hover);
+  }
+
+  .nav-group__head--static {
+    color: var(--text-tertiary);
+  }
+
+  .nav-group__head--static:hover {
+    background-color: transparent;
+  }
+
+  .nav-group__head[aria-current='page'] {
+    color: var(--accent);
+  }
+
+  .nav-group__ordinal {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-tertiary);
+  }
+
+  .nav-group__head[aria-current='page'] .nav-group__ordinal {
+    color: var(--accent);
+  }
+
+  .nav-group__label {
+    text-wrap: balance;
+  }
+
+  .nav-group__list {
+    display: grid;
+    margin-top: var(--space-1);
+    margin-left: calc(var(--space-3) + 0.9rem);
+    padding-left: var(--space-3);
+    border-left: 1px solid var(--border-subtle);
+  }
+
+  .nav-link {
+    display: block;
+    padding: 5px var(--space-3);
+    margin-left: -1px;
+    border-left: 1px solid transparent;
+    color: var(--text-tertiary);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    transition:
+      color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out);
+  }
+
+  .nav-link:hover {
+    color: var(--text);
+  }
+
+  .nav-link[aria-current='page'] {
+    color: var(--accent);
+    border-left-color: var(--accent);
+  }
+
+  .sidebar-scrim {
+    display: none;
+  }
+
+  @media (max-width: 1080px) {
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 90;
+      width: min(320px, 84vw);
+      height: 100dvh;
+      padding: var(--space-5) var(--space-4);
+      background-color: var(--bg-elevated);
+      border-right: 1px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      transform: translateX(-101%);
+      transition: transform var(--duration-base) var(--ease-out);
+    }
+
+    .sidebar[data-open='true'] {
+      transform: none;
+    }
+
+    .sidebar__close {
+      display: grid;
+    }
+
+    .sidebar-scrim {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background-color: rgb(0 0 0 / 0.5);
+      opacity: 0;
+      transition: opacity var(--duration-base) var(--ease-out);
+    }
+
+    .sidebar-scrim[data-open='true'] {
+      opacity: 1;
+    }
+
+    .sidebar-scrim[hidden] {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  function setup() {
+    const sidebar = document.querySelector<HTMLElement>('[data-sidebar]');
+    const scrim = document.querySelector<HTMLElement>('[data-sidebar-scrim]');
+    if (!sidebar || !scrim) return;
+
+    const open = () => {
+      scrim.hidden = false;
+      requestAnimationFrame(() => {
+        sidebar.dataset.open = 'true';
+        scrim.dataset.open = 'true';
+      });
+      document.body.style.overflow = 'hidden';
+    };
+
+    const close = () => {
+      sidebar.dataset.open = 'false';
+      scrim.dataset.open = 'false';
+      document.body.style.overflow = '';
+      setTimeout(() => {
+        scrim.hidden = true;
+      }, 200);
+    };
+
+    document
+      .querySelectorAll('[data-sidebar-toggle]')
+      .forEach((el) => el.addEventListener('click', open));
+    document
+      .querySelectorAll('[data-sidebar-close]')
+      .forEach((el) => el.addEventListener('click', close));
+    scrim.addEventListener('click', close);
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && sidebar.dataset.open === 'true') close();
+    });
+  }
+
+  setup();
+</script>

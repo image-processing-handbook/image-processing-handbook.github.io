@@ -1,0 +1,133 @@
+---
+import Icon from '../components/ui/Icon.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getNavigation } from '../lib/navigation';
+
+const { modules } = await getNavigation();
+const suggestions = modules.slice(0, 4);
+---
+
+<BaseLayout
+  title='Page not found'
+  description='That address does not match any page in the handbook. Start from the table of contents, or jump straight to one of the nine modules.'
+  noindex>
+  <main class='missing' id='content'>
+    <span class='eyebrow'>Error 404</span>
+    <h1 class='missing__title'>That page is not here</h1>
+    <p class='missing__lede'>
+      The address does not match any page in the handbook. It may have been
+      renamed, or the link that brought you here may be out of date.
+    </p>
+
+    <div class='missing__actions'>
+      <a class='missing__button' href='/'>
+        Back to the start
+        <Icon name='arrow-right' size={15} />
+      </a>
+      <a class='missing__button missing__button--quiet' href='/docs/introduction/'>
+        Table of contents
+      </a>
+    </div>
+
+    <ul class='missing__list'>
+      {
+        suggestions.map((module) => (
+          <li>
+            <a href={module.href}>
+              <span class='missing__ordinal'>{module.ordinal}</span>
+              {module.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </main>
+</BaseLayout>
+
+<style>
+  .missing {
+    max-width: 42rem;
+    margin-inline: auto;
+    padding: var(--space-9) var(--space-5);
+  }
+
+  .missing__title {
+    margin-top: var(--space-3);
+    font-size: var(--text-3xl);
+  }
+
+  .missing__lede {
+    margin-top: var(--space-4);
+    font-size: var(--text-lg);
+    line-height: var(--leading-snug);
+    color: var(--text-secondary);
+    text-wrap: pretty;
+  }
+
+  .missing__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+
+  .missing__button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 40px;
+    padding-inline: var(--space-5);
+    color: var(--accent-contrast);
+    background-color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-base);
+    font-weight: 520;
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out);
+  }
+
+  .missing__button:hover {
+    background-color: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+
+  .missing__button--quiet {
+    color: var(--text);
+    background-color: transparent;
+    border-color: var(--border-strong);
+  }
+
+  .missing__button--quiet:hover {
+    background-color: var(--surface);
+    border-color: var(--border-strong);
+  }
+
+  .missing__list {
+    display: grid;
+    margin-top: var(--space-8);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .missing__list a {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-4);
+    padding: var(--space-3) 0;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border-subtle);
+    transition: color var(--duration-fast) var(--ease-out);
+  }
+
+  .missing__list a:hover {
+    color: var(--text);
+  }
+
+  .missing__ordinal {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--text-tertiary);
+  }
+</style>

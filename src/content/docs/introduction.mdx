@@ -1,0 +1,115 @@
+---
+title: "Introduction"
+description: "A field guide to digital image processing, written for people who ship image code rather than for people who only read about it."
+eyebrow: "Getting Started"
+ordinal: "00"
+order: 0
+summary: "Scope, audience, and how to read the modules."
+readingTime: 6
+---
+
+import Callout from '../../components/content/Callout.astro';
+import CardGrid from '../../components/content/CardGrid.astro';
+import Figure from '../../components/content/Figure.astro';
+import Steps from '../../components/content/Steps.astro';
+import handbookFlow from './images/handbook-flow.png';
+
+Image processing sits in an awkward place. The mathematics is old and settled,
+the libraries are excellent, and yet almost every project runs into the same
+handful of problems: a resize that softens detail, a filter that crawls on large
+inputs, a colour shift nobody can explain. This handbook is written for those
+moments.
+
+The nine modules move from the physics of capture to the neural models that now
+sit at the end of many pipelines. Along the way they keep returning to one
+question. What is actually happening to the numbers?
+
+## What this covers
+
+Each module is a self-contained treatment of one layer of the stack. The ordering
+is deliberate, because later modules assume the vocabulary of earlier ones, but
+nothing stops you from opening Module 05 on a Tuesday afternoon because a
+periodic pattern turned up in a scan.
+
+<CardGrid
+  columns={2}
+  items={[
+    {
+      tag: 'Modules 01 to 02',
+      title: 'The data itself',
+      body: 'Sampling, quantisation, channel layout, colour spaces, memory strides, and everything you can do to a single pixel without looking at its neighbours.',
+    },
+    {
+      tag: 'Modules 03 to 06',
+      title: 'Operators',
+      body: 'Convolution, geometric mapping, the frequency domain, and morphology. This is the classical core of the field.',
+    },
+    {
+      tag: 'Module 07',
+      title: 'Storage',
+      body: 'How the array becomes a file, what the encoder throws away, and why two visually identical images can differ by an order of magnitude in size.',
+    },
+    {
+      tag: 'Modules 08 to 09',
+      title: 'Execution',
+      body: 'Where the work runs. Typed arrays, shaders, workers, WebAssembly, and the learned models that replace hand-written kernels.',
+    },
+  ]}
+/>
+
+## How to read it
+
+Every section follows the same rhythm: the idea in plain language, the operation
+written out, a figure, and then the failure modes. The failure modes matter most.
+Textbooks tend to show the clean case, and production images are rarely clean.
+
+<Steps
+  steps={[
+    {
+      title: 'Read the operation before the code',
+      body: 'Most bugs in image pipelines are conceptual. A wrong colour space or an off-by-one in the kernel centre will not look like a bug, it will look like a slightly disappointing result.',
+    },
+    {
+      title: 'Reproduce on a small array',
+      body: 'A five by five test image with hand-written values will expose boundary and rounding errors that a photograph hides completely.',
+    },
+    {
+      title: 'Measure before optimising',
+      body: 'Module 08 covers the tools. Reach for them after the correct result exists, not before.',
+    },
+  ]}
+/>
+
+## The working environment
+
+Code samples assume a browser environment with `Canvas`, `ImageData`, and typed
+arrays available, and they avoid framework dependencies. Where a native tool is
+the right answer, it is named. Nothing in the handbook depends on a specific
+library version.
+
+<Callout type="tip" title="Reference implementations">
+
+The naive implementation is given first because it is the one you can read.
+Optimised variants follow, and the difference between them is usually memory
+access order rather than arithmetic.
+
+</Callout>
+
+## A note on figures
+
+Figures in this handbook carry their generation brief with them. Open the prompt
+panel under any figure to see exactly what the illustration is meant to show.
+Placeholders stay in place until the artwork is produced, so the page structure
+never depends on assets that do not exist yet.
+
+<Figure
+  label="Figure 0.1"
+  caption="The path an image takes through the handbook, from sensor to encoded file to inference."
+  ratio="16 / 7"
+      prompt="Minimal horizontal flow diagram on a transparent background. Six evenly spaced nodes connected by a single thin line: a lens aperture, a sensor grid, a pixel array, a convolution window, a compressed file block, a neural network graph. Each node drawn as a simple geometric glyph in thin 1.5px strokes, monochrome grey, with the fourth node accented in cyan. Generous negative space, no text, no shadows, no gradients. Flat vector, technical drawing aesthetic, 16:7 aspect ratio."
+  src={handbookFlow}
+  alt="Six glyphs linked in a row: a lens, a sensor grid, a pixel array, a convolution window, a compressed file block and a neural network graph"
+/>
+
+The next page fixes the notation used throughout. It is short, and skipping it
+will cost you time later.

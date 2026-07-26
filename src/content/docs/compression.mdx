@@ -1,0 +1,143 @@
+---
+title: "Compression and Formats"
+description: "How an array of samples becomes a file, what each encoder decides to discard, and why the same picture can differ tenfold in size."
+eyebrow: "Module 07"
+ordinal: "07"
+order: 8
+summary: "Entropy coding, transform coding, modern container formats, and palette quantisation."
+readingTime: 19
+---
+
+import Callout from '../../components/content/Callout.astro';
+import Compare from '../../components/content/Compare.astro';
+import Figure from '../../components/content/Figure.astro';
+import Formula from '../../components/content/Formula.astro';
+import SpecTable from '../../components/content/SpecTable.astro';
+import Steps from '../../components/content/Steps.astro';
+import dct from './images/dct.png';
+
+Compression exploits two kinds of redundancy. Statistical redundancy is structure
+the data contains and the representation repeats, and removing it is lossless.
+Perceptual redundancy is detail the viewer will not miss, and removing it is not.
+
+## Lossless Compression
+
+Lossless coders guarantee an exact reconstruction. They work by making common
+patterns short and rare patterns long, which is only possible because natural
+images are far from random.
+
+<SpecTable
+  columns={['Technique', 'Exploits', 'Found in']}
+  rows={[
+    ['Run-length encoding', 'Repeated identical values', 'BMP, TGA, fax, sprite formats.'],
+    ['Huffman coding', 'Uneven symbol frequency', 'JPEG entropy stage, DEFLATE.'],
+    ['LZ77', 'Repeated byte sequences', 'PNG, GIF, WebP lossless, ZIP.'],
+    ['Arithmetic and range coding', 'Fractional bit costs', 'AVIF, JPEG XL, modern video codecs.'],
+  ]}
+/>
+
+### Prediction and entropy coding
+
+PNG does not compress pixels directly. It first predicts each pixel from its
+neighbours and stores the residual, which clusters tightly around zero, and only
+then hands the result to DEFLATE. The filter choice is made per row, and getting
+it wrong can double the file size.
+
+<Formula
+  expression="Paeth(a, b, c) = the value among a, b, c closest to a + b − c"
+  note="The Paeth predictor, where a is left, b is above and c is above-left. It is the default choice for photographic content in PNG encoders."
+  label="(7.1)"
+/>
+
+<Callout type="tip" title="Why a screenshot beats a photograph">
+
+Flat regions and repeated glyphs give LZ77 long matches. Sensor noise gives it
+none. The same pixel count can differ by more than an order of magnitude in PNG
+purely on that basis.
+
+</Callout>
+
+## Lossy Compression
+
+### The DCT and JPEG
+
+JPEG splits the image into eight by eight blocks and transforms each into a set of
+cosine basis coefficients. Energy concentrates in the low-frequency corner. The
+coefficients are then divided by a quantisation table, and this single division is
+where the loss happens. Everything after it is lossless bookkeeping.
+
+<Steps
+  steps={[
+    {
+      title: 'Convert to YCbCr and subsample chroma',
+      body: 'Colour resolution is halved, usually in both axes. This alone removes half the data before any transform runs.',
+    },
+    {
+      title: 'Split into blocks and apply the DCT',
+      body: 'Each eight by eight block becomes 64 coefficients ordered from flat to fine detail.',
+    },
+    {
+      title: 'Quantise',
+      body: 'Divide by a table tuned to human sensitivity and round. High-frequency coefficients mostly become zero. The quality slider scales this table.',
+    },
+    {
+      title: 'Zig-zag, run-length and Huffman code',
+      body: 'The zig-zag order groups the zeros together so run-length coding can collapse them into almost nothing.',
+    },
+  ]}
+/>
+
+<Figure
+  label="Figure 7.1"
+  caption="An eight by eight block, its DCT basis functions, and the coefficient matrix after quantisation."
+  ratio="16 / 7"
+      prompt="Three panels on a transparent background. Panel one: a single 8 by 8 grid of grey squares with smoothly varying tones. Panel two: the classic 8 by 8 array of DCT basis patterns, each cell containing a distinct grey cosine pattern, increasing in frequency toward the bottom right. Panel three: an 8 by 8 grid where only the top-left corner cells are filled cyan with decreasing intensity and the remaining cells are empty outlines, showing coefficients driven to zero. Thin 1px cell borders, no text, flat vector, 16:7."
+      src={dct}
+  alt="Three panels: an eight by eight block of tones, the array of DCT basis patterns, and a coefficient grid with only its top-left corner filled"
+/>
+
+<Compare
+  beforeLabel="Quality 90"
+  afterLabel="Quality 25"
+  caption="Block artefacts and chroma bleed become visible as the quantisation table is scaled up."
+  prompt="Two versions of the same photograph for a before and after slider. Subject: a close crop of a red painted door with a brass handle and a soft out-of-focus green background, containing both a hard colour boundary and a smooth gradient. Version A: clean, no visible compression artefacts. Version B: identical framing showing heavy JPEG damage, visible 8 by 8 blocking in the gradient, ringing along the door edge, and red colour bleeding past the boundary. Photographic, identical composition and colour grade between the two, no text, 16:9."
+/>
+
+### WebP and AVIF
+
+Newer formats borrow from video coding. They predict blocks from already decoded
+neighbours before transforming the residual, support variable block sizes rather
+than a fixed eight by eight, and use arithmetic coding in place of Huffman. The
+result is smaller files and slower encoding.
+
+<SpecTable
+  columns={['Format', 'Derived from', 'Strengths', 'Costs']}
+  rows={[
+    ['JPEG', 'DCT, 1992', 'Universal support, fast decode', 'Blocking, no alpha, 8-bit only.'],
+    ['WebP', 'VP8 intra frame', 'Good size, alpha, animation', 'Chroma detail at low bitrates.'],
+    ['AVIF', 'AV1 intra frame', 'Best size, HDR, wide gamut', 'Slow encode, high decode memory.'],
+    ['JPEG XL', 'New design', 'Lossless JPEG recompression', 'Uneven browser support.'],
+  ]}
+/>
+
+## Colour Quantisation
+
+Palette formats store an index per pixel and a table of colours. Choosing that
+table well is the whole problem, because the eye notices a badly placed palette
+immediately in smooth gradients and skin tones.
+
+Median cut splits the colour cloud along its longest axis, repeatedly, until the
+required number of boxes exists. It is simple, deterministic, and slightly worse
+than the alternatives. NeuQuant trains a small self-organising map on a sample of
+the pixels and generally handles gradients better.
+
+<Callout type="warn" title="Quantise in a perceptual space">
+
+Splitting boxes by Euclidean distance in RGB places palette entries where the
+numbers vary rather than where the eye looks. Running the same algorithm in LAB
+moves the entries to where they are noticed.
+
+</Callout>
+
+Module 08 turns to execution: where all of this runs, and how to make it run fast
+enough to feel immediate.

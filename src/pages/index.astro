@@ -1,0 +1,347 @@
+---
+import KernelSweep from '../components/marketing/KernelSweep.astro';
+import Icon from '../components/ui/Icon.astro';
+import { site } from '../config/site';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getNavigation } from '../lib/navigation';
+
+const { modules } = await getNavigation();
+const sectionCount = modules.reduce(
+  (total, module) => total + module.items.length,
+  0,
+);
+
+const stats = [
+  { value: String(modules.length).padStart(2, '0'), label: 'Modules' },
+  { value: String(sectionCount).padStart(2, '0'), label: 'Sections' },
+  { value: '00', label: 'Runtime dependencies' },
+];
+---
+
+<BaseLayout bodyClass='home'>
+  <main id='content'>
+    <section class='hero'>
+      <div class='hero__glow' aria-hidden='true'></div>
+
+      <div class='hero__inner'>
+        <div class='hero__text'>
+          <h1 class='hero__title'>
+            Image processing,<br />from photons to pipelines
+          </h1>
+          <p class='hero__lede'>{site.description}</p>
+
+          <div class='hero__actions'>
+            <a class='button button--primary' href='/docs/introduction/'>
+              Start reading
+              <Icon name='arrow-right' size={15} />
+            </a>
+            <a class='button' href='/docs/foundations/'>Jump to Module 01</a>
+          </div>
+
+          <dl class='hero__stats'>
+            {
+              stats.map((stat) => (
+                <div class='hero__stat'>
+                  <dt class='hero__stat-value'>{stat.value}</dt>
+                  <dd class='hero__stat-label'>{stat.label}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </div>
+
+        <div class='hero__visual'>
+          <KernelSweep />
+        </div>
+      </div>
+    </section>
+
+    <section class='modules'>
+      <header class='modules__head'>
+        <h2 class='modules__title'>Modules</h2>
+        <p class='modules__note'>
+          Each module stands on its own. Read in order for a full pass, or open
+          a single module when a specific problem lands on your desk.
+        </p>
+      </header>
+
+      <ol class='modules__list'>
+        {
+          modules.map((module) => (
+            <li>
+              <a class='module' href={module.href}>
+                <span class='module__ordinal'>{module.ordinal}</span>
+                <span class='module__body'>
+                  <span class='module__title'>
+                    {module.label}
+                    <Icon
+                      name='arrow-up-right'
+                      size={15}
+                      class='module__arrow'
+                    />
+                  </span>
+                  <span class='module__summary'>{module.summary}</span>
+                  <span class='module__sections'>
+                    {module.items.map((item) => (
+                      <span class='module__chip'>{item.label}</span>
+                    ))}
+                  </span>
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+  </main>
+</BaseLayout>
+
+<style>
+  main {
+    max-width: var(--layout-max);
+    margin-inline: auto;
+    padding-inline: var(--space-5);
+  }
+
+  /* --- Hero -------------------------------------------------------------- */
+
+  .hero {
+    position: relative;
+    padding: var(--space-9) 0 var(--space-8);
+  }
+
+  .hero__glow {
+    position: absolute;
+    inset: -20% 0 auto;
+    height: 520px;
+    background: var(--glow);
+    pointer-events: none;
+  }
+
+  .hero__inner {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    align-items: center;
+    gap: var(--space-8);
+  }
+
+  .hero__title {
+    font-size: var(--text-4xl);
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+  }
+
+  .hero__lede {
+    max-width: 34rem;
+    margin-top: var(--space-5);
+    font-size: var(--text-lg);
+    line-height: var(--leading-snug);
+    color: var(--text-secondary);
+    text-wrap: pretty;
+  }
+
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 40px;
+    padding-inline: var(--space-5);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-base);
+    font-weight: 520;
+    color: var(--text);
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out);
+  }
+
+  .button:hover {
+    background-color: var(--surface);
+  }
+
+  .button--primary {
+    color: var(--accent-contrast);
+    background-color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .button--primary:hover {
+    background-color: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+
+  .hero__stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-7);
+    margin-top: var(--space-8);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .hero__stat-value {
+    font-family: var(--font-mono);
+    font-size: var(--text-xl);
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+
+  .hero__stat-label {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+  }
+
+  /* --- Modules ----------------------------------------------------------- */
+
+  .modules {
+    padding-block: var(--space-8) var(--space-9);
+  }
+
+  .modules__head {
+    display: grid;
+    gap: var(--space-3);
+    max-width: 44rem;
+    padding-bottom: var(--space-6);
+  }
+
+  .modules__title {
+    font-size: var(--text-2xl);
+  }
+
+  .modules__note {
+    color: var(--text-secondary);
+    text-wrap: pretty;
+  }
+
+  .modules__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: var(--space-3);
+  }
+
+  .module {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: var(--space-3);
+    height: 100%;
+    padding: var(--space-5);
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    transition:
+      border-color var(--duration-base) var(--ease-out),
+      background-color var(--duration-base) var(--ease-out),
+      transform var(--duration-base) var(--ease-out);
+  }
+
+  .module:hover {
+    border-color: var(--border-strong);
+    background-color: var(--surface);
+    transform: translateY(-2px);
+  }
+
+  .module__ordinal {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-tertiary);
+    transition: color var(--duration-base) var(--ease-out);
+  }
+
+  .module:hover .module__ordinal {
+    color: var(--accent);
+  }
+
+  .module__body {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+  }
+
+  .module__title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-lg);
+    font-weight: 550;
+    letter-spacing: var(--tracking-snug);
+    color: var(--text);
+    text-wrap: balance;
+  }
+
+  .module__arrow {
+    flex-shrink: 0;
+    color: var(--text-tertiary);
+    transition:
+      color var(--duration-base) var(--ease-out),
+      transform var(--duration-base) var(--ease-out);
+  }
+
+  .module:hover .module__arrow {
+    color: var(--accent);
+    transform: translate(2px, -2px);
+  }
+
+  .module__summary {
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--text-secondary);
+    text-wrap: pretty;
+  }
+
+  .module__sections {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-1);
+  }
+
+  .module__chip {
+    padding: 2px var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    color: var(--text-tertiary);
+  }
+
+  /* --- Responsive -------------------------------------------------------- */
+
+  @media (max-width: 1080px) {
+    .hero__inner {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-7);
+    }
+
+    .hero {
+      padding-top: var(--space-7);
+    }
+  }
+
+  @media (max-width: 640px) {
+    main {
+      padding-inline: var(--space-4);
+    }
+
+    .modules__list {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .hero__stats {
+      gap: var(--space-5);
+    }
+  }
+</style>

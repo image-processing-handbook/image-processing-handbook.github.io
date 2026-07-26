@@ -1,0 +1,55 @@
+---
+import { site } from '../../config/site';
+
+const year = new Date().getFullYear();
+---
+
+<footer class='footer'>
+  <div class='footer__inner'>
+    <p class='footer__note'>
+      {site.title}. Updated {year}.
+    </p>
+    <ul class='footer__links'>
+      <li><a href='/docs/introduction/'>Introduction</a></li>
+      <li><a href='/docs/notation/'>Notation</a></li>
+      <li>
+        <a href={site.repo} rel='noreferrer noopener' target='_blank'
+          >Repository</a
+        >
+      </li>
+    </ul>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .footer__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    max-width: var(--layout-max);
+    margin-inline: auto;
+    padding: var(--space-5);
+    font-size: var(--text-sm);
+    color: var(--text-tertiary);
+  }
+
+  .footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-5);
+  }
+
+  .footer__links a {
+    transition: color var(--duration-fast) var(--ease-out);
+  }
+
+  .footer__links a:hover {
+    color: var(--text);
+  }
+</style>

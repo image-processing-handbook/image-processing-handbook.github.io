@@ -1,0 +1,174 @@
+/* ==========================================================================
+   Design tokens
+   Single source of truth for colour, type, space, motion.
+   Two themes: dark (default) and light, switched via [data-theme] on <html>.
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* --- Typeface ---------------------------------------------------------- */
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, sans-serif;
+  --font-mono:
+    ui-monospace, 'SF Mono', 'JetBrains Mono', 'Cascadia Code', Menlo, Consolas,
+    monospace;
+
+  /* --- Type scale -------------------------------------------------------- */
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: clamp(1.5rem, 1.2rem + 1.2vw, 1.875rem);
+  --text-3xl: clamp(1.875rem, 1.4rem + 2vw, 2.5rem);
+  --text-4xl: clamp(2.25rem, 1.4rem + 3.6vw, 3.75rem);
+
+  --leading-tight: 1.15;
+  --leading-snug: 1.35;
+  --leading-normal: 1.6;
+  --leading-relaxed: 1.75;
+
+  --tracking-tight: -0.022em;
+  --tracking-snug: -0.012em;
+  --tracking-wide: 0.02em;
+  --tracking-widest: 0.14em;
+
+  /* --- Space ------------------------------------------------------------- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+
+  /* --- Radii ------------------------------------------------------------- */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-full: 999px;
+
+  /* --- Layout ------------------------------------------------------------ */
+  --layout-sidebar: 268px;
+  --layout-toc: 224px;
+  --layout-prose: 46rem;
+  --layout-max: 1600px;
+  --header-height: 60px;
+
+  /* --- Motion ------------------------------------------------------------ */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 400ms;
+
+  /* --- Channel accents, shared by both themes ---------------------------- */
+  --channel-r: #ff6b7a;
+  --channel-g: #4ade80;
+  --channel-b: #60a5fa;
+  --channel-a: #c084fc;
+}
+
+/* --------------------------------------------------------------------------
+   Dark theme (default)
+   -------------------------------------------------------------------------- */
+
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0a0a0c;
+  --bg-elevated: #101013;
+  --bg-sunken: #08080a;
+  --surface: #151519;
+  --surface-hover: #1c1c21;
+
+  --border: #212127;
+  --border-strong: #2f2f38;
+  --border-subtle: #18181d;
+
+  --text: #ededf1;
+  --text-secondary: #a3a3ae;
+  --text-tertiary: #6d6d79;
+  --text-inverse: #0a0a0c;
+
+  --accent: #62b6ff;
+  --accent-hover: #8bc9ff;
+  --accent-contrast: #04121f;
+  --accent-soft: rgb(98 182 255 / 0.13);
+  --accent-line: rgb(98 182 255 / 0.34);
+
+  --note: #62b6ff;
+  --tip: #4ade80;
+  --warn: #fbbf24;
+  --danger: #fb7185;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 4px 16px -4px rgb(0 0 0 / 0.5);
+  --shadow-lg: 0 18px 48px -12px rgb(0 0 0 / 0.66);
+
+  --grid-line: rgb(255 255 255 / 0.045);
+  --glow: radial-gradient(
+    60% 60% at 50% 0%,
+    rgb(98 182 255 / 0.14) 0%,
+    transparent 70%
+  );
+}
+
+/* --------------------------------------------------------------------------
+   Light theme
+   -------------------------------------------------------------------------- */
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #ffffff;
+  --bg-elevated: #fbfbfc;
+  --bg-sunken: #f4f4f6;
+  --surface: #f7f7f9;
+  --surface-hover: #f0f0f3;
+
+  --border: #e5e5ea;
+  --border-strong: #d0d0d8;
+  --border-subtle: #efeff2;
+
+  --text: #111114;
+  --text-secondary: #52525c;
+  --text-tertiary: #86868f;
+  --text-inverse: #ffffff;
+
+  --accent: #0b69c7;
+  --accent-hover: #0955a2;
+  --accent-contrast: #ffffff;
+  --accent-soft: rgb(11 105 199 / 0.08);
+  --accent-line: rgb(11 105 199 / 0.28);
+
+  --note: #0b69c7;
+  --tip: #16794a;
+  --warn: #9a6200;
+  --danger: #bf2f45;
+
+  --shadow-sm: 0 1px 2px rgb(15 15 25 / 0.06);
+  --shadow-md: 0 4px 16px -4px rgb(15 15 25 / 0.1);
+  --shadow-lg: 0 18px 48px -12px rgb(15 15 25 / 0.16);
+
+  --grid-line: rgb(15 15 25 / 0.045);
+  --glow: radial-gradient(
+    60% 60% at 50% 0%,
+    rgb(11 105 199 / 0.08) 0%,
+    transparent 70%
+  );
+
+  --channel-r: #e0344a;
+  --channel-g: #16794a;
+  --channel-b: #1d5fd6;
+  --channel-a: #7c3aed;
+}

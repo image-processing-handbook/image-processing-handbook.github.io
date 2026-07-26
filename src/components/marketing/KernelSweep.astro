@@ -1,0 +1,132 @@
+---
+const cols = 18;
+const rows = 10;
+const cell = 22;
+const gap = 3;
+
+const field = Array.from({ length: rows * cols }, (_, i) => {
+  const x = i % cols;
+  const y = Math.floor(i / cols);
+  const wave = Math.sin(x * 0.42) * Math.cos(y * 0.55);
+  return 0.1 + (wave + 1) * 0.3;
+});
+
+const width = cols * (cell + gap) - gap;
+const height = rows * (cell + gap) - gap;
+---
+
+<div
+  class='sweep'
+  role='img'
+  aria-label='A three by three window sweeping across a grid of pixels'
+>
+  <svg viewBox={`0 0 ${width} ${height}`} class='sweep__svg'>
+    <g class='sweep__field'>
+      {
+        field.map((value, i) => (
+          <rect
+            x={(i % cols) * (cell + gap)}
+            y={Math.floor(i / cols) * (cell + gap)}
+            width={cell}
+            height={cell}
+            rx='3'
+            opacity={value.toFixed(3)}
+          />
+        ))
+      }
+    </g>
+
+    <g class='sweep__window'>
+      <rect
+        x='-1'
+        y='-1'
+        width={cell * 3 + gap * 2 + 2}
+        height={cell * 3 + gap * 2 + 2}
+        rx='5'
+        class='sweep__window-frame'></rect>
+    </g>
+  </svg>
+</div>
+
+<style define:vars={{ step: `${22 + 3}px` }}>
+  .sweep {
+    width: 100%;
+    padding: var(--space-5);
+    background-color: var(--bg-sunken);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+
+  .sweep__svg {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .sweep__field rect {
+    fill: var(--text);
+  }
+
+  .sweep__window-frame {
+    fill: var(--accent-soft);
+    stroke: var(--accent);
+    stroke-width: 1.2;
+  }
+
+  .sweep__window {
+    animation: sweep-path 9s steps(1, end) infinite;
+  }
+
+  @keyframes sweep-path {
+    0% {
+      transform: translate(0, 0);
+    }
+    8% {
+      transform: translate(calc(var(--step) * 3), 0);
+    }
+    16% {
+      transform: translate(calc(var(--step) * 6), 0);
+    }
+    24% {
+      transform: translate(calc(var(--step) * 9), 0);
+    }
+    32% {
+      transform: translate(calc(var(--step) * 12), 0);
+    }
+    40% {
+      transform: translate(calc(var(--step) * 15), 0);
+    }
+    48% {
+      transform: translate(0, calc(var(--step) * 3));
+    }
+    56% {
+      transform: translate(calc(var(--step) * 3), calc(var(--step) * 3));
+    }
+    64% {
+      transform: translate(calc(var(--step) * 6), calc(var(--step) * 3));
+    }
+    72% {
+      transform: translate(calc(var(--step) * 9), calc(var(--step) * 3));
+    }
+    80% {
+      transform: translate(calc(var(--step) * 12), calc(var(--step) * 3));
+    }
+    88% {
+      transform: translate(calc(var(--step) * 15), calc(var(--step) * 3));
+    }
+    96% {
+      transform: translate(calc(var(--step) * 15), calc(var(--step) * 6));
+    }
+    100% {
+      transform: translate(calc(var(--step) * 15), calc(var(--step) * 6));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sweep__window {
+      animation: none;
+      transform: translate(calc(var(--step) * 6), calc(var(--step) * 3));
+    }
+  }
+</style>

@@ -1,0 +1,91 @@
+---
+interface Props {
+  columns: string[];
+  rows: (string | number)[][];
+  caption?: string;
+}
+
+const { columns, rows, caption } = Astro.props;
+---
+
+<div class='spec'>
+  <div class='spec__scroll'>
+    <table class='spec__table'>
+      <thead>
+        <tr>
+          {columns.map((column) => <th scope='col'>{column}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {
+          rows.map((row) => (
+            <tr>
+              {row.map((cell, index) =>
+                index === 0 ? <th scope='row'>{cell}</th> : <td>{cell}</td>,
+              )}
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+  {caption && <p class='spec__caption'>{caption}</p>}
+</div>
+
+<style>
+  .spec {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .spec__scroll {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  .spec__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+
+  .spec__table th,
+  .spec__table td {
+    padding: var(--space-3) var(--space-4);
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .spec__table thead th {
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    font-weight: 500;
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+    background-color: var(--bg-elevated);
+    white-space: nowrap;
+  }
+
+  .spec__table tbody th {
+    font-weight: 540;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .spec__table tbody td {
+    color: var(--text-secondary);
+  }
+
+  .spec__table tbody tr:last-child th,
+  .spec__table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .spec__caption {
+    font-size: var(--text-sm);
+    color: var(--text-tertiary);
+  }
+</style>

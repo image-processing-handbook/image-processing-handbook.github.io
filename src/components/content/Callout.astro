@@ -1,0 +1,63 @@
+---
+interface Props {
+  type?: 'note' | 'tip' | 'warn' | 'danger';
+  title?: string;
+}
+
+const { type = 'note', title } = Astro.props;
+
+const defaults = {
+  note: 'Note',
+  tip: 'In practice',
+  warn: 'Careful',
+  danger: 'Common mistake',
+} as const;
+---
+
+<aside class='callout' data-type={type}>
+  <p class='callout__title'>{title ?? defaults[type]}</p>
+  <div class='callout__body'>
+    <slot />
+  </div>
+</aside>
+
+<style>
+  .callout {
+    --callout-tone: var(--note);
+    position: relative;
+    padding: var(--space-4) var(--space-5);
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 2px solid var(--callout-tone);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-base);
+    line-height: var(--leading-normal);
+  }
+
+  .callout[data-type='tip'] {
+    --callout-tone: var(--tip);
+  }
+  .callout[data-type='warn'] {
+    --callout-tone: var(--warn);
+  }
+  .callout[data-type='danger'] {
+    --callout-tone: var(--danger);
+  }
+
+  .callout__title {
+    margin-bottom: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--callout-tone);
+  }
+
+  .callout__body {
+    color: var(--text-secondary);
+  }
+
+  .callout__body :global(> * + *) {
+    margin-top: var(--space-3);
+  }
+</style>

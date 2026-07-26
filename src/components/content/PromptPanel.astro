@@ -1,0 +1,136 @@
+---
+import Icon from '../ui/Icon.astro';
+
+interface Props {
+  prompt: string;
+  label?: string;
+}
+
+const { prompt, label = 'Image prompt' } = Astro.props;
+---
+
+<details class='prompt-panel'>
+  <summary class='prompt-panel__summary'>
+    <Icon name='chevron-right' size={13} class='prompt-panel__chevron' />
+    <span>{label}</span>
+  </summary>
+  <div class='prompt-panel__body'>
+    <p class='prompt-panel__text' data-prompt-text>{prompt}</p>
+    <button class='prompt-panel__copy' type='button' data-copy-prompt>
+      <Icon name='copy' size={13} />
+      <span>Copy</span>
+    </button>
+  </div>
+</details>
+
+<style is:global>
+  .prompt-panel {
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-elevated);
+  }
+
+  .prompt-panel__summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    cursor: pointer;
+    list-style: none;
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+    transition: color var(--duration-fast) var(--ease-out);
+  }
+
+  .prompt-panel__summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .prompt-panel__summary:hover {
+    color: var(--text-secondary);
+  }
+
+  .prompt-panel__chevron {
+    flex-shrink: 0;
+    transition: transform var(--duration-fast) var(--ease-out);
+  }
+
+  .prompt-panel[open] .prompt-panel__chevron {
+    transform: rotate(90deg);
+  }
+
+  .prompt-panel__body {
+    display: grid;
+    gap: var(--space-3);
+    padding: 0 var(--space-3) var(--space-3) calc(var(--space-3) + 21px);
+  }
+
+  .prompt-panel__text {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: var(--leading-relaxed);
+    color: var(--text-secondary);
+    text-wrap: pretty;
+  }
+
+  .prompt-panel__copy {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 4px var(--space-3);
+    color: var(--text-tertiary);
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    font-size: var(--text-xs);
+    transition:
+      color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out);
+  }
+
+  .prompt-panel__copy:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+
+  .prompt-panel__copy[data-copied='true'] {
+    color: var(--tip);
+    border-color: var(--tip);
+  }
+</style>
+
+<script>
+  function setup() {
+    document
+      .querySelectorAll<HTMLButtonElement>('[data-copy-prompt]')
+      .forEach((button) => {
+        if (button.dataset.bound === 'true') return;
+        button.dataset.bound = 'true';
+
+        button.addEventListener('click', async () => {
+          const text =
+            button.closest('.prompt-panel')?.querySelector('[data-prompt-text]')
+              ?.textContent ?? '';
+          try {
+            await navigator.clipboard.writeText(text.trim());
+          } catch {
+            return;
+          }
+          const label = button.querySelector('span');
+          const original = label?.textContent ?? 'Copy';
+          button.dataset.copied = 'true';
+          if (label) label.textContent = 'Copied';
+          setTimeout(() => {
+            button.dataset.copied = 'false';
+            if (label) label.textContent = original;
+          }, 1600);
+        });
+      });
+  }
+
+  setup();
+</script>

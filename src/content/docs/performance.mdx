@@ -1,0 +1,164 @@
+---
+title: "High-Performance Web Architecture"
+description: "Where the work runs. Typed arrays, GPU pipelines, worker threads, and compiled native libraries, with the trade-offs that decide between them."
+eyebrow: "Module 08"
+ordinal: "08"
+order: 9
+summary: "Typed arrays, fragment shaders, worker offloading, and WebAssembly builds of native libraries."
+readingTime: 20
+---
+
+import Callout from '../../components/content/Callout.astro';
+import Figure from '../../components/content/Figure.astro';
+import Formula from '../../components/content/Formula.astro';
+import SpecTable from '../../components/content/SpecTable.astro';
+import Steps from '../../components/content/Steps.astro';
+import pipeline from './images/pipeline.png';
+
+A four megapixel image is sixteen million bytes. Any operation that touches every
+byte more than a couple of times will be felt by the user. Performance work in
+image processing is mostly about reducing the number of passes and keeping each
+pass friendly to the memory hierarchy.
+
+## Low-Level Pixel Manipulation
+
+The base representation in the browser is a `Uint8ClampedArray` inside an
+`ImageData`. Clamping is free, which removes the need for manual bounds checks on
+assignment. Reading and writing through the same view is fine. Creating a new
+array per operation is not.
+
+```js
+// One allocation, reused across the pipeline.
+const scratch = new Float32Array(width * height * 4);
+
+// Reading a channel through a DataView costs more than it saves.
+// Prefer direct indexed access on a typed array.
+const i = (y * width + x) * 4;
+const r = data[i];
+const g = data[i + 1];
+const b = data[i + 2];
+```
+
+### Memory access order
+
+Iterate rows in the outer loop and columns in the inner loop. The reverse order
+touches a new cache line on every step, and on a large image that turns a linear
+scan into something closer to random access. A separable vertical blur pass is the
+classic offender, and transposing between passes is often faster than the strided
+read it replaces.
+
+<Callout type="tip" title="Measure the pass count">
+
+Four separate filters that each read and write the full buffer cost eight full
+traversals. Fusing them into one loop costs two. That is usually a larger win than
+any micro-optimisation inside the loop body.
+
+</Callout>
+
+## Hardware Acceleration
+
+Image operations are embarrassingly parallel, which is exactly what a GPU is for.
+The catch is transfer cost. Uploading a texture and reading it back can dominate
+the runtime of a cheap filter, so the GPU wins on long chains and loses on single
+passes.
+
+<Formula
+  expression="t_gpu = t_upload + t_kernel + t_readback"
+  note="Only t_kernel shrinks with parallelism. Keeping intermediate results on the GPU across a whole chain is what makes the other two terms amortise."
+  label="(8.1)"
+/>
+
+### Fragment shaders
+
+In WebGL the image becomes a texture, a full-screen quad becomes the geometry, and
+the filter becomes a fragment shader executed once per output pixel. Neighbourhood
+access is a texture sample at an offset, and bilinear interpolation between samples
+is free in hardware.
+
+```glsl
+precision highp float;
+uniform sampler2D uImage;
+uniform vec2 uTexel;      // 1.0 / resolution
+varying vec2 vUv;
+
+void main() {
+  vec4 sum = vec4(0.0);
+  for (int j = -1; j <= 1; j++) {
+    for (int i = -1; i <= 1; i++) {
+      vec2 offset = vec2(float(i), float(j)) * uTexel;
+      sum += texture2D(uImage, vUv + offset);
+    }
+  }
+  gl_FragColor = sum / 9.0;
+}
+```
+
+<Figure
+  label="Figure 8.1"
+  caption="Where each stage of a browser image pipeline executes, and the transfers between them."
+  ratio="16 / 8"
+      prompt="Minimal architecture diagram on a transparent background, three horizontal lanes stacked vertically, each drawn as a thin rounded rectangle outline: main thread, worker thread, GPU. Small labelled-by-shape blocks sit inside each lane: a decode block and a display block on the main lane, two processing blocks on the worker lane, three chained shader blocks on the GPU lane. Thin arrows cross between lanes at four points, with the two crossings that represent expensive transfers drawn in cyan and thicker. No text, flat vector, generous spacing, 16:8."
+  src={pipeline}
+  alt="Three horizontal lanes for the main thread, a worker and the GPU, with processing blocks inside each and arrows marking the transfers"
+/>
+
+### Compute shaders and WebGPU
+
+WebGPU replaces the fragment-shader trick with a real compute model. Storage
+buffers hold the data, workgroups map naturally onto tiles, and shared memory
+inside a workgroup makes separable filters genuinely efficient. Where support
+exists it is the better target.
+
+## Parallelism and WebAssembly
+
+Not everything belongs on the GPU. Sorting, entropy coding and pointer-heavy
+algorithms run better on CPU cores, and the browser gives you those through
+workers.
+
+<Steps
+  steps={[
+    {
+      title: 'Move decoding off the main thread',
+      body: 'createImageBitmap in a worker keeps the interface responsive during the most expensive single step in most pipelines.',
+    },
+    {
+      title: 'Render into an OffscreenCanvas',
+      body: 'The canvas can be transferred to a worker, which means the whole processing chain runs without touching the main thread at all.',
+    },
+    {
+      title: 'Transfer, do not copy',
+      body: 'Pass ArrayBuffers as transferables. A structured clone of a sixteen megabyte buffer is a visible pause.',
+    },
+    {
+      title: 'Split by tile, not by channel',
+      body: 'Tiles keep each worker on a contiguous memory region. Splitting by channel makes every worker stride across the whole buffer.',
+    },
+  ]}
+/>
+
+<SpecTable
+  columns={['Target', 'Best for', 'Main cost']}
+  rows={[
+    ['Plain JavaScript', 'Small images, simple point operations', 'Single threaded, no SIMD guarantees.'],
+    ['Web Workers', 'CPU-bound chains, decoding', 'Transfer overhead, no shared DOM.'],
+    ['WebGL fragment shaders', 'Long filter chains, live preview', 'Readback latency, limited precision.'],
+    ['WebGPU compute', 'Tiled and separable filters', 'Support still uneven across browsers.'],
+    ['WebAssembly', 'Ported native libraries', 'Bundle size, memory copies at the boundary.'],
+  ]}
+/>
+
+Compiling OpenCV or libvips to WebAssembly brings decades of tuned code into the
+browser. The cost is a multi-megabyte binary and a copy across the JavaScript
+boundary in each direction. For one filter it is a poor trade. For a full editing
+pipeline it is often the right one.
+
+<Callout type="warn" title="Bundle size is a performance metric">
+
+A ten megabyte Wasm module that saves eighty milliseconds of processing has made
+the page slower for anyone who runs the filter once. Load it on demand, and only
+when the operation justifies it.
+
+</Callout>
+
+Module 09 covers the case where no kernel is written at all, because the operation
+is learned from data instead.

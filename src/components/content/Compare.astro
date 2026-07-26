@@ -1,0 +1,259 @@
+---
+import { Image } from 'astro:assets';
+
+import Icon from '../ui/Icon.astro';
+import PromptPanel from './PromptPanel.astro';
+
+interface Props {
+  beforeLabel?: string;
+  afterLabel?: string;
+  beforeSrc?: ImageMetadata | string;
+  afterSrc?: ImageMetadata | string;
+  /**
+   * What each frame shows, for readers who cannot see it. The label is only a
+   * badge like "Input", so it makes a poor alt on its own.
+   */
+  beforeAlt?: string;
+  afterAlt?: string;
+  caption?: string;
+  prompt?: string;
+  ratio?: string;
+}
+
+const {
+  beforeLabel = 'Input',
+  afterLabel = 'Result',
+  beforeSrc,
+  afterSrc,
+  beforeAlt,
+  afterAlt,
+  caption,
+  prompt,
+  ratio = '16 / 9',
+} = Astro.props;
+
+const beforeText = beforeAlt ?? (caption ? `${beforeLabel}. ${caption}` : beforeLabel);
+const afterText = afterAlt ?? (caption ? `${afterLabel}. ${caption}` : afterLabel);
+---
+
+<figure class='compare'>
+  <div class='compare__stage' data-compare style={`aspect-ratio: ${ratio};`}>
+    <div class='compare__pane compare__pane--after'>
+      {
+        typeof afterSrc === 'object' ? (
+          <Image
+            src={afterSrc}
+            alt={afterText}
+            loading='lazy'
+            decoding='async'
+          />
+        ) : afterSrc ? (
+          <img
+            src={afterSrc}
+            alt={afterText}
+            loading='lazy'
+            decoding='async'
+          />
+        ) : (
+          <span class='compare__placeholder'>{afterLabel}</span>
+        )
+      }
+      <span class='compare__tag compare__tag--right'>{afterLabel}</span>
+    </div>
+
+    <div class='compare__pane compare__pane--before' data-compare-clip>
+      {
+        typeof beforeSrc === 'object' ? (
+          <Image
+            src={beforeSrc}
+            alt={beforeText}
+            loading='lazy'
+            decoding='async'
+          />
+        ) : beforeSrc ? (
+          <img
+            src={beforeSrc}
+            alt={beforeText}
+            loading='lazy'
+            decoding='async'
+          />
+        ) : (
+          <span class='compare__placeholder'>{beforeLabel}</span>
+        )
+      }
+      <span class='compare__tag compare__tag--left'>{beforeLabel}</span>
+    </div>
+
+    <div class='compare__handle' data-compare-handle>
+      <span class='compare__grip'>
+        <Icon name='arrow-left' size={11} />
+        <Icon name='arrow-right' size={11} />
+      </span>
+    </div>
+
+    <input
+      class='compare__range'
+      type='range'
+      min='0'
+      max='100'
+      value='50'
+      step='0.1'
+      aria-label='Comparison position'
+      data-compare-range
+    />
+  </div>
+
+  {caption && <figcaption class='compare__caption'>{caption}</figcaption>}
+
+  {prompt && <PromptPanel prompt={prompt} />}
+</figure>
+
+<style>
+  .compare {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .compare__stage {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-sunken);
+    --split: 50%;
+  }
+
+  .compare__pane {
+    position: absolute;
+    inset: 0;
+  }
+
+  .compare__pane img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .compare__pane--before {
+    clip-path: inset(0 calc(100% - var(--split)) 0 0);
+  }
+
+  .compare__pane--before .compare__placeholder {
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  .compare__pane--after .compare__placeholder {
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 8px 8px;
+  }
+
+  .compare__placeholder {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background-color: var(--bg-sunken);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+  }
+
+  .compare__tag {
+    position: absolute;
+    top: var(--space-3);
+    padding: 3px var(--space-2);
+    background-color: color-mix(in srgb, var(--bg) 78%, transparent);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+
+  .compare__tag--left {
+    left: var(--space-3);
+  }
+
+  .compare__tag--right {
+    right: var(--space-3);
+  }
+
+  .compare__handle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--split);
+    width: 1px;
+    background-color: var(--accent);
+    transform: translateX(-0.5px);
+    pointer-events: none;
+  }
+
+  .compare__grip {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    padding: 5px 7px;
+    transform: translate(-50%, -50%);
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-full);
+    color: var(--accent);
+    box-shadow: var(--shadow-md);
+  }
+
+  .compare__range {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+    appearance: none;
+    background: transparent;
+  }
+
+  .compare__range:focus-visible {
+    opacity: 0.001;
+    outline-offset: -3px;
+  }
+
+  .compare__caption {
+    font-size: var(--text-sm);
+    color: var(--text-tertiary);
+    text-wrap: pretty;
+  }
+</style>
+
+<script>
+  function setup() {
+    document
+      .querySelectorAll<HTMLElement>('[data-compare]')
+      .forEach((stage) => {
+        const range = stage.querySelector<HTMLInputElement>(
+          '[data-compare-range]',
+        );
+        if (!range) return;
+        const paint = () =>
+          stage.style.setProperty('--split', `${range.value}%`);
+        range.addEventListener('input', paint);
+        paint();
+      });
+  }
+
+  setup();
+</script>
